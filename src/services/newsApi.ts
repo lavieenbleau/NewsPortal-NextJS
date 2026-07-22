@@ -2,7 +2,7 @@ import axios from "axios";
 import { FetchNewsParams, NewsResponse } from "@/types";
 
 // Fallback mock data when API key is missing or quota exceeded
-import { mockArticles } from "./mockData";
+import { mockArticles, getMockArticlesByCategory } from "./mockData";
 
 const API_KEY = process.env.NEXT_PUBLIC_GNEWS_API_KEY || "";
 const BASE_URL = "https://gnews.io/api/v4";
@@ -21,29 +21,36 @@ api.interceptors.request.use((config) => {
 
 export const newsApi = {
   getTopHeadlines: async (params?: FetchNewsParams): Promise<NewsResponse> => {
+    const currentCategory = params?.category || "science";
+
     if (!API_KEY) {
       console.warn("No GNEWS API Key provided. Returning mock data.");
-      return { totalArticles: mockArticles.length, articles: mockArticles };
+      const mockData = getMockArticlesByCategory(currentCategory);
+      return { totalArticles: mockData.length, articles: mockData };
     }
     
     try {
       const response = await api.get<NewsResponse>("/top-headlines", {
         params: {
-          category: params?.category || "general",
+          category: currentCategory,
           max: params?.max || 10,
         },
       });
       return response.data;
     } catch (error) {
       console.error("Error fetching top headlines:", error);
-      return { totalArticles: mockArticles.length, articles: mockArticles }; // Fallback
+      const mockData = getMockArticlesByCategory(currentCategory);
+      return { totalArticles: mockData.length, articles: mockData }; // Fallback
     }
   },
 
   searchNews: async (params: FetchNewsParams): Promise<NewsResponse> => {
+    const currentQuery = params.q || "latest";
+
     if (!API_KEY) {
       console.warn("No GNEWS API Key provided. Returning mock data.");
-      return { totalArticles: mockArticles.length, articles: mockArticles };
+      const mockData = getMockArticlesByCategory(currentQuery);
+      return { totalArticles: mockData.length, articles: mockData };
     }
 
     try {
@@ -56,7 +63,8 @@ export const newsApi = {
       return response.data;
     } catch (error) {
       console.error("Error searching news:", error);
-      return { totalArticles: mockArticles.length, articles: mockArticles }; // Fallback
+      const mockData = getMockArticlesByCategory(currentQuery);
+      return { totalArticles: mockData.length, articles: mockData }; // Fallback
     }
   },
 };
